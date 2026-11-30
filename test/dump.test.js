@@ -4,7 +4,12 @@ const Localdrive = require('localdrive')
 const path = require('bare-path')
 const { pathToFileURL } = require('url-file-url')
 
+const constants = require('../constants.js')
+const context = require('../context.js')
 const Helper = require('./helper')
+
+constants.init('dev', false, null)
+const cmd = require('../cmd')
 
 test('pear dump returns ERR_INVALID_INPUT for local paths and file URLs', async function ({
   is,
@@ -463,3 +468,43 @@ test('pear dump should throw when dumping non-existant dirpath', async function 
     await untilDump.complete
   })
 })
+
+test('pear dump <link> --list', async function ({ alike }) {
+  const { calls } = await run(['dump', 'pear://link', '--list'])
+  alike(calls, [{ dir: '-', list: true }])
+})
+
+test('pear dump <link> without dir is rejected', async function ({ ok, alike }) {
+  const { calls, out } = await run(['dump', 'pear://link'])
+  alike(calls, [])
+  ok(out.includes('<dir> is required'))
+})
+
+test('pear dump <link> <dir> --list ignores dir', async function ({ alike }) {
+  const { calls } = await run(['dump', 'pear://link', 'dest', '--list'])
+  alike(calls, [{ dir: '-', list: true }])
+})
+
+async function run(argv) {
+  const calls = []
+  const ipc = {
+    ready() {},
+    close() {},
+    dump({ dir, list }) {
+      calls.push({ dir, list })
+      return [{ tag: 'final', data: { success: true } }]
+    }
+  }
+  context.setIPC(ipc)
+  const { exitCode } = Bare
+  const log = console.log
+  let out = ''
+  console.log = (msg) => {
+    out += msg
+  }
+  const program = await cmd(ipc, argv)
+  await program?.running
+  console.log = log
+  Bare.exitCode = exitCode
+  return { calls, out }
+}
