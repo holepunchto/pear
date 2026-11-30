@@ -49,16 +49,12 @@ module.exports = class Make extends Opstream {
   }
 
   async _writeManifest(pathDir, cwd) {
-    const manifestPath = path.join(pathDir, 'package.json')
-    try {
-      await fsp.stat(manifestPath)
-      return // already exists, skip
-    } catch {}
+    if (path.resolve(pathDir) === path.resolve(cwd)) return // output dir is the source project, manifest is already current
 
     const pkg = await localPkg(cwd)
     if (!pkg) return
 
     await fsp.mkdir(pathDir, { recursive: true })
-    await fsp.writeFile(manifestPath, JSON.stringify(pkg, null, 2) + '\n')
+    await fsp.writeFile(path.join(pathDir, 'package.json'), JSON.stringify(pkg, null, 2) + '\n')
   }
 }
