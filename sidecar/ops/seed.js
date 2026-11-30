@@ -12,15 +12,7 @@ const { parse } = require('../../lib/link')
 
 module.exports = class Seed extends Opstream {
   constructor(...args) {
-    super(
-      (params) => {
-        const { promise, resolve, reject } = Promise.withResolvers()
-        this.session.teardown(resolve)
-        this.#op(params, reject).catch(reject)
-        return promise
-      },
-      ...args
-    )
+    super((...args) => this.#op(...args), ...args)
   }
 
   _stats({ drive, name, semver, uptime } = {}) {
@@ -69,7 +61,15 @@ module.exports = class Seed extends Opstream {
     }
   }
 
-  async #op({ link, cmdArgs, untilSync = [], blindPeer, statsInterval = 500 } = {}, onloss) {
+  #op({ link, cmdArgs, untilSync = [], blindPeer, statsInterval = 500 } = {}) {
+    const { promise, resolve, reject } = Promise.withResolvers()
+    const params = { link, cmdArgs, untilSync, blindPeer, statsInterval }
+    this.session.teardown(resolve)
+    this.#seed(params, reject).catch(reject)
+    return promise
+  }
+
+  async #seed({ link, cmdArgs, untilSync, blindPeer, statsInterval }, onloss) {
     if (
       untilSync &&
       (!Array.isArray(untilSync) || untilSync.some((k) => !hypercoreid.isValid(k)))
