@@ -90,8 +90,7 @@ module.exports = class Replicator extends EventEmitter {
   }
 
   _openDiscovery(swarm, opts) {
-    const discovery = this.discovery
-    if (!discovery || discovery.destroyed || discovery.discovery.destroyed) {
+    if (!this.discovery || this.discovery.destroyed || this.discovery.discovery.destroyed) {
       this.discovery = swarm.join(this.drive.discoveryKey, opts)
     }
     return this.discovery
