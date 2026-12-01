@@ -3,6 +3,12 @@ const hypercoreid = require('hypercore-id-encoding')
 const { EventEmitter } = require('bare-events')
 
 module.exports = class Replicator extends EventEmitter {
+  static openDiscovery(drive, swarm, opts) {
+    const replicator = new Replicator(drive)
+    replicator._openDiscovery(swarm, opts)
+    return replicator
+  }
+
   constructor(drive) {
     super()
     this.drive = drive
@@ -23,28 +29,25 @@ module.exports = class Replicator extends EventEmitter {
   }
 
   join(swarm, opts) {
-    this.swarm = swarm
+    if (this.leaving) return this.leaving.then(() => this.join(swarm, opts))
     if (!this.announcing) {
-      this.announcing = this._join(swarm, opts)
-        .then(() => {
-          this.leaving = null
-        })
-        .catch((err) => LOG.error('internal', 'Replicator join error', err))
+      this.announcing = this._join(swarm, opts).catch((err) =>
+        LOG.error('internal', 'Replicator join error', err)
+      )
     }
     return this.announcing
   }
 
-  async leave(swarm) {
-    if (this.leaving) return
-    this.swarm = null
-    if (!this.announcing) return
-    await this.announcing
-    this.leaving = swarm
-      .leave(this.drive.discoveryKey)
-      .then(() => {
-        this.announcing = null
-      })
+  leave() {
+    if (!this.discovery && !this.announcing) return Promise.resolve()
+    if (this.leaving) return this.leaving
+    this.leaving = (this.discovery ? this.discovery.destroy() : this.announcing)
       .catch((err) => LOG.error('internal', 'Replicator leave error', err))
+      .finally(() => {
+        this.discovery = null
+        this.announcing = null
+        this.leaving = null
+      })
     return this.leaving
   }
 
@@ -52,6 +55,7 @@ module.exports = class Replicator extends EventEmitter {
     let done = noop
     try {
       await this.drive.ready()
+      if (this.leaving) return
       LOG.info(
         'sidecar',
         '- Replicator: drive = ' +
@@ -99,7 +103,7 @@ module.exports = class Replicator extends EventEmitter {
   ready() {}
 
   close() {
-    return this.leave(this.swarm)
+    return this.leave()
   }
 }
 
