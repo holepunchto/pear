@@ -188,6 +188,42 @@ test('pear seed announces, join, drop', async function ({
   is(dropped, hypercoreid.normalize(dropped), 'peer drop key is z32')
 })
 
+test('pear seed serves a fresh peer after provision closes', async (t) => {
+  const helper = new Helper()
+  t.teardown(() => helper.close(), { order: Infinity })
+  await helper.ready()
+
+  const dir = Helper.fixture('minimal')
+  const link = await Helper.touchLink(helper)
+  const staged = await Helper.pick(helper.stage({ link, dir }), [{ tag: 'addendum' }])
+  const { key, verlink, version } = await staged.addendum
+  const seed = helper.seed({ link })
+  t.teardown(() => Helper.teardownStream(seed))
+  const { announced } = await Helper.pick(seed, [{ tag: 'announced' }])
+  await announced
+
+  await Helper.sink(
+    helper.provision({
+      sourceVerlink: verlink,
+      productionVerlink: verlink,
+      targetLink: await Helper.touchLink(helper),
+      cooldown: 0
+    })
+  )
+
+  const store = new Corestore(await t.tmp())
+  t.teardown(() => store.close())
+  const drive = new Hyperdrive(store, key).checkout(version)
+  await drive.ready()
+  const swarm = new Hyperswarm({ bootstrap: Helper.dhtBootstrap })
+  t.teardown(() => swarm.destroy())
+  swarm.on('connection', (conn) => store.replicate(conn))
+  swarm.join(drive.discoveryKey, { client: true, server: false })
+
+  const pkg = await drive.get('/package.json', { timeout: 10_000 })
+  t.alike(pkg, await new Localdrive(dir).get('/package.json'), 'matches staged package.json')
+})
+
 test('pear seed empty drive has pending content key', async function ({ is, plan, teardown }) {
   plan(6)
 
