@@ -61,15 +61,14 @@ module.exports = class Seed extends Opstream {
     }
   }
 
-  #op({ link, cmdArgs, untilSync = [], blindPeer, statsInterval = 500 } = {}) {
+  #op(params = {}) {
     const { promise, resolve, reject } = Promise.withResolvers()
-    const params = { link, cmdArgs, untilSync, blindPeer, statsInterval }
     this.session.teardown(resolve)
     this.#seed(params, reject).catch(reject)
     return promise
   }
 
-  async #seed({ link, cmdArgs, untilSync, blindPeer, statsInterval }, onloss) {
+  async #seed({ link, cmdArgs, untilSync = [], blindPeer, statsInterval = 500 } = {}, onloss) {
     if (
       untilSync &&
       (!Array.isArray(untilSync) || untilSync.some((k) => !hypercoreid.isValid(k)))
@@ -136,14 +135,12 @@ module.exports = class Seed extends Opstream {
 
     if (!drive.opened) throw new Error('Cannot open Hyperdrive')
 
-    const { swarm } = this.sidecar
-    const announcementError = () => ERR_OPERATION_FAILED(`Swarm announcement stopped for ${link}`)
-    if (!swarm || swarm.destroyed) throw announcementError()
+    if (!this.sidecar.swarm || this.sidecar.swarm.destroyed) throw announcementError(link)
 
     const replicator = new Replicator(drive)
     const monitor = setInterval(() => {
-      if (swarm.destroyed || (replicator.discovery && !replicator.isAnnouncing)) {
-        onloss(announcementError())
+      if (!this.sidecar.swarm || this.sidecar.swarm.destroyed || (replicator.discovery && !replicator.isAnnouncing)) {
+        onloss(announcementError(link))
       }
     }, 500)
     session.teardown(() => {
@@ -151,13 +148,9 @@ module.exports = class Seed extends Opstream {
       return replicator.discovery?.destroy()
     })
 
-    let announced = false
-    replicator.once('announce', () => {
-      announced = true
-    })
-    await replicator.join(swarm, { server: true, client: true })
+    await replicator.join(this.sidecar.swarm, { server: true, client: true })
     if (drive.closing) return
-    if (!announced || !replicator.isAnnouncing) throw announcementError()
+    if (!replicator.isAnnouncing) throw announcementError(link)
     this.push({ tag: 'announced' })
 
     drive.db.core.download({ start: 0, end: -1 })
@@ -206,7 +199,7 @@ module.exports = class Seed extends Opstream {
     this.push({ tag: 'key', data: hypercoreid.encode(drive.key) })
 
     if (blindPeer) {
-      const client = createClient(swarm.dht, corestore, blindPeer)
+      const client = createClient(this.sidecar.swarm.dht, corestore, blindPeer)
       session.teardown(() => client.close().catch(safetyCatch))
       await requestCores(client, [drive.db.core, blobs.core], {
         peerKey: blindPeer,
@@ -242,4 +235,8 @@ module.exports = class Seed extends Opstream {
       await this.session.close()
     }
   }
+}
+
+function announcementError (link) {
+  return ERR_OPERATION_FAILED(`Swarm announcement stopped for ${link}`)
 }
