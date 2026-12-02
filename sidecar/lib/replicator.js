@@ -17,6 +17,17 @@ module.exports = class Replicator extends EventEmitter {
     this.leaving = null
   }
 
+  get isAnnouncing() {
+    const session = this.discovery
+    if (!session) return false
+    return (
+      session.isServer &&
+      !session.destroyed &&
+      !session.discovery.destroyed &&
+      !session.swarm.destroyed
+    )
+  }
+
   join(swarm, opts) {
     if (this.leaving) return this.leaving.then(() => this.join(swarm, opts))
     if (!this.announcing) {
@@ -67,6 +78,7 @@ module.exports = class Replicator extends EventEmitter {
       done()
     }
 
+    if (this.drive.closing) return fin()
     LOG.info('sidecar', '- Swarm join dkey of: ' + hypercoreid.encode(this.drive.key))
     try {
       const discovery = this._openDiscovery(swarm, { server, client, limit: 16 })
@@ -82,8 +94,7 @@ module.exports = class Replicator extends EventEmitter {
   }
 
   _openDiscovery(swarm, opts) {
-    const discovery = this.discovery
-    if (!discovery || discovery.destroyed || discovery.discovery.destroyed) {
+    if (!this.discovery || this.discovery.destroyed || this.discovery.discovery.destroyed) {
       this.discovery = swarm.join(this.drive.discoveryKey, opts)
     }
     return this.discovery
