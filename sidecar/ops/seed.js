@@ -139,7 +139,11 @@ module.exports = class Seed extends Opstream {
 
     const replicator = new Replicator(drive)
     const monitor = setInterval(() => {
-      if (!this.sidecar.swarm || this.sidecar.swarm.destroyed || (replicator.discovery && !replicator.isAnnouncing)) {
+      if (
+        !this.sidecar.swarm ||
+        this.sidecar.swarm.destroyed ||
+        (replicator.discovery && !replicator.isAnnouncing)
+      ) {
         onloss(announcementError(link))
       }
     }, 500)
@@ -237,6 +241,6 @@ module.exports = class Seed extends Opstream {
   }
 }
 
-function announcementError (link) {
+function announcementError(link) {
   return ERR_OPERATION_FAILED(`Swarm announcement stopped for ${link}`)
 }
