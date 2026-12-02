@@ -1,5 +1,20 @@
 # Pear Runtime Changelog
 
+## v3.8.0
+
+### Improvements
+
+* CLI - `pear make` - output is written under `by-arch/<host>/app`
+* Internal - Windows - platform directory falls back to `%LOCALAPPDATA%\pear` when `AppData\Roaming` does not already exist
+* Internal - `pear install` runs as a sidecar op instead of spawning the `pear-install` CLI directly, `pear make` installs through the same path
+* Internal - sidecar moved out of the deprecated `subsystems` directory to `sidecar`
+* Internal - deps bump
+
+### Fixes
+
+* CLI - `pear dump --list` - fixed `<dir> is required` error when `--list` is passed without `<dir>`
+* Internal - blind relay - session stream errors are caught and traced to `pear.log` instead of going unhandled
+
 ## v3.7.0
 
 ### Features
