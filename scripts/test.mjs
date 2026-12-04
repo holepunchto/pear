@@ -5,7 +5,7 @@ import { spawn, spawnSync } from 'bare-subprocess'
 import createTestnet from '@hyperswarm/testnet'
 import fs from 'bare-fs'
 import env from 'bare-env'
-import { isWindows, arch, platform } from 'which-runtime'
+import { isWindows } from 'which-runtime'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
