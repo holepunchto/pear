@@ -68,7 +68,10 @@ module.exports = class Seed extends Opstream {
     return promise
   }
 
-  async #seed({ link, cmdArgs, untilSync = [], blindPeer, statsInterval = 500 } = {}, onloss) {
+  async #seed(
+    { link, cmdArgs, untilSync = [], blindPeer, tail = false, statsInterval = 500 } = {},
+    onloss
+  ) {
     if (
       untilSync &&
       (!Array.isArray(untilSync) || untilSync.some((k) => !hypercoreid.isValid(k)))
@@ -78,14 +81,23 @@ module.exports = class Seed extends Opstream {
     if (blindPeer && !hypercoreid.isValid(blindPeer)) {
       throw ERR_INVALID_INPUT('--blind-peer <key> must supply a valid z32 key')
     }
+    if (tail && (untilSync?.length || blindPeer)) {
+      throw ERR_INVALID_INPUT(
+        '--tail cannot be combined with --until-sync or --blind-peer, which need the full history'
+      )
+    }
 
     const { client, session } = this
     const parsed = parse(link)
     const key = parsed?.drive.key
+    // --tail: the link decides what is seeded (latest version, a path, or a
+    // pinned verlink). Without it, the full history, as before.
+    const pathname = parsed.pathname && parsed.pathname !== '/' ? parsed.pathname : '/'
+    const pinned = Number.isInteger(parsed.drive.length) ? parsed.drive.length : null
     const startTime = Date.now()
 
     // not an app but a long running process, setting userData for restart recognition:
-    client.userData = { state: { cmdArgs, flags: { link, untilSync, blindPeer } } }
+    client.userData = { state: { cmdArgs, flags: { link, untilSync, blindPeer, tail } } }
 
     this.push({ tag: 'seeding', data: { key: hypercoreid.encode(key), link } })
     await this.sidecar.ready()
@@ -198,7 +210,34 @@ module.exports = class Seed extends Opstream {
       this.stats.totals.download.bytes += byteLength
       this.stats.speed.download.bytes(byteLength)
     })
-    blobs.core.download({ start: 0, end: -1 })
+    if (!tail) {
+      blobs.core.download({ start: 0, end: -1 })
+    } else if (pinned !== null) {
+      // pear://<fork>.<length>.<key>[/path]: exactly that version, not following
+      const checkout = drive.checkout(pinned)
+      const download = checkout.download(pathname)
+      session.teardown(async () => {
+        download.destroy()
+        await checkout.close()
+      })
+    } else {
+      // pear://<key>[/path]: the latest version, re-targeted on every update
+      let download = null
+      const onVersion = () => {
+        const previous = download
+        download = drive.download(pathname)
+        download.ready().catch(safetyCatch)
+        if (previous) previous.destroy()
+      }
+      drive.core.on('append', onVersion)
+      drive.core.on('truncate', onVersion)
+      session.teardown(() => {
+        drive.core.off('append', onVersion)
+        drive.core.off('truncate', onVersion)
+        if (download) download.destroy()
+      })
+      onVersion()
+    }
 
     this.push({ tag: 'key', data: hypercoreid.encode(drive.key) })
 

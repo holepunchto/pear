@@ -59,7 +59,7 @@ module.exports = async (ipc, argv = cmdArgs) => {
       Exits with status 1 if the swarm announcement stops unexpectedly.
     `,
     arg('<link>', 'Pear link to seed').hint(
-      'Accepts a versioned verlink too, but only the key is used — seed always replicates the full/latest history, never pinned to that version.'
+      'Accepts a versioned verlink too, but without --tail only the key is used — seed replicates the full history, never pinned to that version.'
     ),
     flag('--no-tty', 'Print plain log lines instead of the live terminal UI').hint(
       'In the interactive form this appears as an unchecked "tty" box; checking it passes --no-tty and turns off the live UI.'
@@ -74,6 +74,9 @@ module.exports = async (ipc, argv = cmdArgs) => {
       ),
     flag('--blind-peer <key>', 'Add the drive being seeded to this blind peer key').hint(
       'The public key of a blind peer to add the drive to.'
+    ),
+    flag('--tail', 'Seed only the latest version instead of the full history').hint(
+      'The link decides what is seeded: pear://<key> the latest version, following updates; pear://<key>/some/path only that path; a verlink pear://<fork>.<length>.<key> exactly that version. Cannot be combined with --until-sync or --blind-peer.'
     ),
     flag('--stats-interval <milliseconds>', 'Stats refresh interval in milliseconds').hint(
       'Defaults to 500 milliseconds with the live UI on, or 3000 milliseconds under --no-tty.'
