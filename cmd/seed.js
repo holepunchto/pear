@@ -22,6 +22,7 @@ module.exports = async function seed(cmd) {
   const { json, tty } = cmd.flags
   const untilSync = cmd.flags.untilSync
   const blindPeer = cmd.flags.blindPeer
+  const tail = cmd.flags.tail === true
   let statsInterval = cmd.flags.statsInterval ?? (tty === false ? 3000 : 500)
   const link = cmd.args.link
   const pearLink = parse(link)
@@ -304,7 +305,7 @@ module.exports = async function seed(cmd) {
   try {
     const final = await output(
       { json, ctrlTTY },
-      ipc.seed({ id, link, untilSync, blindPeer, statsInterval, cmdArgs })
+      ipc.seed({ id, link, untilSync, blindPeer, tail, statsInterval, cmdArgs })
     )
     if (final === null) onclose()
   } finally {
