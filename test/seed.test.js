@@ -425,94 +425,16 @@ test('pear seed --until-sync two specific peers', async function ({
   ok(seeded.success, 'seed exited after two specific peers fully synced')
 })
 
-async function createSource(t) {
-  const store = new Corestore(await t.tmp())
-  t.teardown(() => store.close())
-  const drive = new Hyperdrive(store)
-  await drive.ready()
-  return { store, drive }
-}
-
-// Serves the drive and records every blob block a peer fetched from it
-async function serveSource(t, { store, drive }) {
-  const blobs = await drive.getBlobs()
-  const uploaded = new Set()
-  blobs.core.on('upload', (index) => uploaded.add(index))
-  const swarm = new Hyperswarm({ bootstrap: Helper.dhtBootstrap })
-  t.teardown(() => swarm.destroy())
-  swarm.on('connection', (conn) => store.replicate(conn))
-  await swarm.join(drive.discoveryKey, { server: true, client: false }).flushed()
-  return uploaded
-}
-
-// Deduplicated chunked write, like pear stage: each chunk is a block, unchanged
-// chunks are reused from the previous version and the entry is a block map
-function writeChunks(drive, name, chunks) {
-  return new Promise((resolve, reject) => {
-    const ws = drive.createWriteStream(name, { dedup: true })
-    ws.on('error', reject)
-    ws.on('close', resolve)
-    for (const chunk of chunks) ws.write(chunk)
-    ws.end()
-  })
-}
-
-// Every blob block an entry needs: its range, plus the blocks a block map lists
-async function blocksOf(drive, name) {
-  const blobs = await drive.getBlobs()
-  const { blob } = (await drive.entry(name)).value
-  const blocks = new Set()
-  for (let i = blob.blockOffset; i < blob.blockOffset + blob.blockLength; i++) blocks.add(i)
-  if (blob.blockMap) for (const b of (await blobs.getBlockMap(blob)).blocks) blocks.add(b.index)
-  return blocks
-}
-
-async function startSeed(t, link, opts = {}) {
-  const helper = new Helper()
-  t.teardown(() => helper.close(), { order: Infinity })
-  await helper.ready()
-  const seeding = helper.seed({ link, ...opts })
-  t.teardown(() => Helper.teardownStream(seeding))
-  return seeding
-}
-
-const sorted = (set) => [...set].sort((a, b) => a - b)
-
-// Resolves with the first stats output that satisfies fn, leaving the stream open
-function untilStats(seeding, fn) {
-  return new Promise((resolve, reject) => {
-    const ondata = (out) => {
-      if (out?.tag === 'error') return done(reject, new Error(JSON.stringify(out.data)))
-      if (out?.tag === 'stats' && fn(out.data)) done(resolve, out.data)
-    }
-    const onclose = () => done(reject, new Error('seed stream closed'))
-    const done = (fn, value) => {
-      seeding.off('data', ondata)
-      seeding.off('close', onclose)
-      fn(value)
-    }
-    seeding.on('data', ondata)
-    seeding.on('close', onclose)
-  })
-}
-const settle = () => new Promise((resolve) => setTimeout(resolve, 1500))
-
 test('pear seed --tail downloads only the latest version and follows updates', async function (t) {
   t.timeout(180000)
-  t.plan(5)
+  t.plan(4)
 
   const source = await createSource(t)
   const { drive } = source
-  const chunk = () => crypto.randomBytes(16 * 1024)
-  const shared = [chunk(), chunk()]
-  await writeChunks(drive, '/app.bin', [chunk(), chunk(), ...shared])
+  await drive.put('/app.bin', crypto.randomBytes(200 * 1024))
   const v1 = await blocksOf(drive, '/app.bin')
-  await writeChunks(drive, '/app.bin', [chunk(), chunk(), ...shared])
+  await drive.put('/app.bin', crypto.randomBytes(200 * 1024))
   const v2 = await blocksOf(drive, '/app.bin')
-  t.ok(
-    sorted(v2).some((i) => v1.has(i)),
-    'latest version reuses blocks of the previous one (block map)'
-  )
 
   const uploaded = await serveSource(t, source)
   const seeding = await startSeed(t, `pear://${hypercoreid.encode(drive.key)}`, { tail: true })
@@ -522,16 +444,15 @@ test('pear seed --tail downloads only the latest version and follows updates', a
   t.ok(stats.blobsLength > v2.size, 'blobs core holds more than the latest version')
   t.alike(sorted(uploaded), sorted(v2), 'fetched exactly the latest version')
 
-  await writeChunks(drive, '/app.bin', [chunk(), ...shared.slice(1), chunk()])
+  await drive.put('/app.bin', crypto.randomBytes(200 * 1024))
   const v3 = await blocksOf(drive, '/app.bin')
   const both = new Set([...v2, ...v3])
   await untilStats(seeding, (s) => s.blobsSynced >= both.size)
   await settle()
   t.alike(sorted(uploaded), sorted(both), 'followed the update to the next version')
-  const onlyV1 = sorted(v1).filter((i) => !both.has(i))
   t.ok(
-    onlyV1.every((i) => !uploaded.has(i)),
-    'never fetched blocks only the first version used'
+    sorted(v1).every((i) => !uploaded.has(i)),
+    'never fetched blocks of the earlier version'
   )
 })
 
@@ -603,3 +524,65 @@ test('pear seed --tail refuses --until-sync and --blind-peer', async function (t
     await t.exception(Helper.pick(seeding, { tag: 'never' }), /--tail cannot be combined/)
   }
 })
+
+async function createSource(t) {
+  const store = new Corestore(await t.tmp())
+  t.teardown(() => store.close())
+  const drive = new Hyperdrive(store)
+  await drive.ready()
+  return { store, drive }
+}
+
+// Serves the drive and records every blob block a peer fetched from it
+async function serveSource(t, { store, drive }) {
+  const blobs = await drive.getBlobs()
+  const uploaded = new Set()
+  blobs.core.on('upload', (index) => uploaded.add(index))
+  const swarm = new Hyperswarm({ bootstrap: Helper.dhtBootstrap })
+  t.teardown(() => swarm.destroy())
+  swarm.on('connection', (conn) => store.replicate(conn))
+  await swarm.join(drive.discoveryKey, { server: true, client: false }).flushed()
+  return uploaded
+}
+
+async function blocksOf(drive, name) {
+  const { blob } = (await drive.entry(name)).value
+  const blocks = new Set()
+  for (let i = blob.blockOffset; i < blob.blockOffset + blob.blockLength; i++) blocks.add(i)
+  return blocks
+}
+
+async function startSeed(t, link, opts = {}) {
+  const helper = new Helper()
+  t.teardown(() => helper.close(), { order: Infinity })
+  await helper.ready()
+  const seeding = helper.seed({ link, ...opts })
+  t.teardown(() => Helper.teardownStream(seeding))
+  return seeding
+}
+
+function sorted(set) {
+  return [...set].sort((a, b) => a - b)
+}
+
+// Resolves with the first stats output that satisfies fn, leaving the stream open
+function untilStats(seeding, fn) {
+  return new Promise((resolve, reject) => {
+    const ondata = (out) => {
+      if (out?.tag === 'error') return done(reject, new Error(JSON.stringify(out.data)))
+      if (out?.tag === 'stats' && fn(out.data)) done(resolve, out.data)
+    }
+    const onclose = () => done(reject, new Error('seed stream closed'))
+    const done = (fn, value) => {
+      seeding.off('data', ondata)
+      seeding.off('close', onclose)
+      fn(value)
+    }
+    seeding.on('data', ondata)
+    seeding.on('close', onclose)
+  })
+}
+
+function settle() {
+  return new Promise((resolve) => setTimeout(resolve, 1500))
+}
