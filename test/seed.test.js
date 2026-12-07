@@ -477,21 +477,29 @@ test('pear seed --tail with a path downloads only that path', async function (t)
 
 test('pear seed --tail with a verlink downloads exactly that version', async function (t) {
   t.timeout(180000)
-  t.plan(1)
+  t.plan(2)
 
   const source = await createSource(t)
   const { drive } = source
+  const manifest = (version) => Buffer.from(JSON.stringify({ name: 'app', version }))
+  await drive.put('/package.json', manifest('1.0.0'))
   await drive.put('/app.bin', crypto.randomBytes(200 * 1024))
   const length = drive.version
-  const pinned = await blocksOf(drive.checkout(length), '/app.bin')
+  const checkout = drive.checkout(length)
+  const pinned = new Set([
+    ...(await blocksOf(checkout, '/package.json')),
+    ...(await blocksOf(checkout, '/app.bin'))
+  ])
+  await drive.put('/package.json', manifest('2.0.0'))
   await drive.put('/app.bin', crypto.randomBytes(200 * 1024))
 
   const uploaded = await serveSource(t, source)
   const link = `pear://${drive.core.fork}.${length}.${hypercoreid.encode(drive.key)}`
   const seeding = await startSeed(t, link, { tail: true })
-  await untilStats(seeding, (s) => s.blobsSynced >= pinned.size)
+  const stats = await untilStats(seeding, (s) => s.blobsSynced >= pinned.size)
   await settle()
   t.alike(sorted(uploaded), sorted(pinned), 'fetched only the pinned version')
+  t.is(stats.semver, '1.0.0', 'reports the pinned version, not the latest')
 })
 
 test('pear seed without --tail still downloads the full history', async function (t) {

@@ -169,17 +169,22 @@ module.exports = class Seed extends Opstream {
 
     drive.db.core.download({ start: 0, end: -1 })
 
+    const checkout = tail && pinned !== null ? drive.checkout(pinned) : null
+    if (checkout !== null) session.teardown(() => checkout.close())
+
     let name = ''
     let semver = ''
     const updateManifest = debounceify(async () => {
-      const manifest = await drive.get('/package.json')
+      const manifest = await (checkout ?? drive).get('/package.json')
       const pkg = manifest ? JSON.parse(manifest) : {}
       name = pkg.name ?? ''
       semver = pkg.version ?? ''
     })
     const onUpdate = () => updateManifest().catch(safetyCatch)
-    drive.core.on('append', onUpdate)
-    drive.core.on('truncate', onUpdate)
+    if (checkout === null) {
+      drive.core.on('append', onUpdate)
+      drive.core.on('truncate', onUpdate)
+    }
     await updateManifest()
     if (drive.closing) return
 
@@ -210,13 +215,9 @@ module.exports = class Seed extends Opstream {
     })
     if (!tail) {
       blobs.core.download({ start: 0, end: -1 })
-    } else if (pinned !== null) {
-      const checkout = drive.checkout(pinned)
+    } else if (checkout !== null) {
       const download = checkout.download(pathname)
-      session.teardown(async () => {
-        download.destroy()
-        await checkout.close()
-      })
+      session.teardown(() => download.destroy())
     } else {
       let download = null
       const onVersion = () => {
