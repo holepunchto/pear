@@ -90,9 +90,7 @@ module.exports = class Seed extends Opstream {
     const { client, session } = this
     const parsed = parse(link)
     const key = parsed?.drive.key
-    // --tail: the link decides what is seeded (latest version, a path, or a
-    // pinned verlink). Without it, the full history, as before.
-    const pathname = parsed.pathname && parsed.pathname !== '/' ? parsed.pathname : '/'
+    const pathname = parsed.pathname || '/'
     const pinned = Number.isInteger(parsed.drive.length) ? parsed.drive.length : null
     const startTime = Date.now()
 
@@ -213,7 +211,6 @@ module.exports = class Seed extends Opstream {
     if (!tail) {
       blobs.core.download({ start: 0, end: -1 })
     } else if (pinned !== null) {
-      // pear://<fork>.<length>.<key>[/path]: exactly that version, not following
       const checkout = drive.checkout(pinned)
       const download = checkout.download(pathname)
       session.teardown(async () => {
@@ -221,7 +218,6 @@ module.exports = class Seed extends Opstream {
         await checkout.close()
       })
     } else {
-      // pear://<key>[/path]: the latest version, re-targeted on every update
       let download = null
       const onVersion = () => {
         const previous = download
