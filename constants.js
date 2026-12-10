@@ -29,7 +29,13 @@ module.exports = {
   CONNECT_TIMEOUT: 20_000,
   SPINDOWN_TIMEOUT: 60_000,
   KNOWN_NODES_LIMIT: 100,
-  PEAR_MAKE_LINK: 'pear://u3d888539k964t6omfzxdmf1a9c4jx4iiprm8jyt56x91izm78sy',
+  PLUGINS: {
+    MAKE: {
+      bin: 'pear-make',
+      link: 'pear://khhsziry4be6crpn9nqyg5o5bsw4qfk9t4tkdswcr3b1bt5jw5sy',
+      minver: '2.1.1'
+    }
+  },
   get LOCALDEV() {
     return !_standalone
   },

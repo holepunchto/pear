@@ -1,12 +1,14 @@
 'use strict'
 const paparam = require('paparam')
-const { header, footer, command, flag, arg, summary, description, bail, rest, validate } = paparam
+const { header, footer, command, flag, arg, summary, description, bail, rest, sloppy, validate } =
+  paparam
 const hypercoreid = require('hypercore-id-encoding')
 const { usage, print, isTTY } = require('../lib/terminal.js')
+const Plugin = require('../lib/plugin.js')
 const { cmdArgs } = require('../argv')
 const errors = require('pear-errors')
 const { definition } = require('../lib/cmd')
-const { UPGRADE, PEAR_DEV_ROOT, PEAR_MAKE_LINK } = require('../constants.js')
+const { UPGRADE, PEAR_DEV_ROOT, PLUGINS } = require('../constants.js')
 const { runMenu } = require('bare-tui-paparam')
 
 const commands = {
@@ -576,18 +578,8 @@ module.exports = async (ipc, argv = cmdArgs) => {
 
   const make = command(
     'make',
-    summary('Build a Pear CLI app'),
-    arg('[entry]', 'entry point of the app').hint('Required unless --version is passed'),
-    flag('--host <host>', 'Host to target').hint('Defaults to the current host'),
-    flag('--path <dir>', 'Output directory').hint('Defaults to the current directory'),
-    flag('--name <name>', 'Output file name').hint(
-      'Defaults to the package.json productName, name or App'
-    ),
-    flag('--no-install', 'Skip pear-make CLI installation').hint(
-      `By default, prompts to install pear-make if missing. Use --install to install without prompting or install manually using: pear install ${PEAR_MAKE_LINK}`
-    ),
-    flag('--version|-v', 'Show version'),
-    flag('--json', 'Newline delimited JSON output'),
+    summary('Compile & install applications from source'),
+    sloppy({ flags: true, args: true }),
     commands.make
   )
 
@@ -871,6 +863,36 @@ module.exports = async (ipc, argv = cmdArgs) => {
       Bare.exitCode = 1
       ipc.close()
       return null
+    }
+
+    const probe = cmd.parse(argv, { run: false, silent: true, bails: false })
+
+    const json = argv.includes('--json')
+    const yes = argv.includes('-y') || argv.includes('--yes')
+
+    const plugins = [new Plugin('make', { cmd: make, ipc, argv, json, yes, ...PLUGINS.MAKE })]
+    const plugin = plugins.find((p) => p.matches(probe, help))
+
+    if (plugin !== undefined) {
+      try {
+        await plugin.prepare(probe)
+      } catch (err) {
+        if (json) {
+          console.log(
+            JSON.stringify({
+              cmd: argv[0],
+              tag: 'error',
+              data: { success: false, code: err.code, message: err.message }
+            })
+          )
+        } else {
+          print(err.message, false)
+        }
+
+        Bare.exitCode = 1
+        ipc.close()
+        return null
+      }
     }
 
     program = cmd.parse(argv)
