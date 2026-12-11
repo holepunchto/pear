@@ -189,7 +189,7 @@ module.exports = class Provision extends Opstream {
     const toBlobs = await to.getBlobs()
     const beforeBytes = toBlobs.core.byteLength
 
-    for await (const diff of co.mirror(to, { batch: true })) {
+    for await (const diff of co.mirror(to, { batch: true, dedup: true })) {
       changes++
       if (diff.op === 'add') {
         this.push({
