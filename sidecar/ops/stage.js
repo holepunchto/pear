@@ -81,6 +81,9 @@ module.exports = class Stage extends Opstream {
 
     const opts = { prefix, ignore: ignored, dryRun, dedup: true, batch: true }
 
+    const blobs = await dst.getBlobs()
+    const beforeBytes = blobs.core.byteLength
+
     if (!purge && options?.stage?.purge) purge = options?.stage?.purge
     if (purge) {
       for await (const entry of dst) {
@@ -121,6 +124,9 @@ module.exports = class Stage extends Opstream {
         })
       }
     }
+
+    const byteLengthDiff = blobs.core.byteLength - beforeBytes
+
     this.push({
       tag: 'summary',
       data: {
@@ -130,6 +136,11 @@ module.exports = class Stage extends Opstream {
         change: mirror.count.change,
         length: mirror.dst.core.length,
         byteLength: mirror.dst.core.byteLength,
+        byteLengthDiff: {
+          type: Math.sign(byteLengthDiff),
+          sizes: [byteLengthDiff],
+          message: 'Appended'
+        },
         blobs: mirror.dst.blobs
           ? {
               length: mirror.dst.blobs.core.length,

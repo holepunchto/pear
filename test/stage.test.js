@@ -19,14 +19,19 @@ test('pear stage min desktop app', async ({ teardown, ok, comment }) => {
   teardown(() => Helper.teardownStream(staging))
 
   const stagedFiles = []
+  let appended = null
   staging.on('data', (data) => {
     if (data?.tag === 'byte-diff') {
       stagedFiles.push(data.data.message)
+    } else if (data?.tag === 'summary') {
+      appended = data.data.byteLengthDiff
     }
   })
 
   const staged = await Helper.pick(staging, [{ tag: 'final' }])
   await staged.final
+
+  ok(appended?.sizes[0] > 0, 'summary reports the bytes appended')
 
   const expectedStagedFiles = [
     '/package.json',

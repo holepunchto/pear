@@ -10,7 +10,7 @@ test('pear provision syncs blocks from source to target per production key', asy
   ok,
   plan
 }) => {
-  plan(4)
+  plan(5)
   const prod = Helper.fixture('stage-app-min')
   const src = Helper.fixture('minimal')
 
@@ -68,7 +68,10 @@ test('pear provision syncs blocks from source to target per production key', asy
     productionVerlink: production.verlink,
     cooldown: 200
   })
-  const provisioned = await Helper.pick(provisioning, [{ tag: 'final' }])
+  const provisioned = await Helper.pick(provisioning, [{ tag: 'staged' }, { tag: 'final' }])
+
+  const { byteLengthDiff } = await provisioned.staged
+  ok(byteLengthDiff.sizes[0] > 0, 'staged reports the bytes appended')
 
   const provision = await provisioned.final
 
