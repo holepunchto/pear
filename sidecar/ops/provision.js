@@ -186,6 +186,9 @@ module.exports = class Provision extends Opstream {
     await new Promise((resolve) => setTimeout(resolve, cooldown))
     this.push({ tag: 'staging' })
 
+    const toBlobs = await to.getBlobs()
+    const beforeBytes = toBlobs.core.byteLength
+
     for await (const diff of co.mirror(to, { batch: true })) {
       changes++
       if (diff.op === 'add') {
@@ -210,9 +213,18 @@ module.exports = class Provision extends Opstream {
       }
     }
 
+    const byteLengthDiff = toBlobs.core.byteLength - beforeBytes
+
     this.push({
       tag: 'staged',
-      data: { changes }
+      data: {
+        changes,
+        byteLengthDiff: {
+          type: Math.sign(byteLengthDiff),
+          sizes: [byteLengthDiff],
+          message: 'Appended'
+        }
+      }
     })
 
     const fields = ['manifest', 'metadata', 'platformVersion']
