@@ -186,7 +186,7 @@ module.exports = class Provision extends Opstream {
     await new Promise((resolve) => setTimeout(resolve, cooldown))
     this.push({ tag: 'staging' })
 
-    for await (const diff of co.mirror(to, { batch: true })) {
+    for await (const diff of co.mirror(to, { batch: true, dedup: true })) {
       changes++
       if (diff.op === 'add') {
         this.push({
