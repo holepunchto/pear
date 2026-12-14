@@ -44,7 +44,7 @@
     "debounceify": "^1.1.0",
     "fs-native-extensions": "^1.5.1",
     "hyper-multisig": "^2.0.0",
-    "hypercore": "^11.33.5",
+    "hypercore": "^11.42.0",
     "hypercore-crypto": "^3.5.0",
     "hypercore-id-encoding": "^1.3.0",
     "hypercore-sign": "^4.1.1",
