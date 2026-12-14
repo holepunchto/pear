@@ -1,5 +1,11 @@
 # Pear Runtime Changelog
 
+## v3.8.1
+
+### Improvements
+
+* Internal - deps bump - `hypercore` updated to 11.42.0
+
 ## v3.8.0
 
 ### Improvements
