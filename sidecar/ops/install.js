@@ -32,6 +32,9 @@ module.exports = class Install extends Opstream {
     installer.on('installing', (data) => {
       this.push({ tag: 'installing', data })
     })
+    installer.on('notice', (data) => {
+      this.push({ tag: 'notice', data })
+    })
     installer.on('app', (data) => {
       this.push({ tag: 'app', data })
     })
@@ -43,6 +46,10 @@ module.exports = class Install extends Opstream {
     })
     installer.on('final', (data) => {
       this.final = data
+      if (data.confirmationRequired) {
+        const { key, core, version } = installer.drive
+        this.final.verlink = plink.serialize({ drive: { key, fork: core.fork, length: version } })
+      }
     })
 
     await replicator.join(sidecar.swarm, { server: false, client: true })
