@@ -32,8 +32,8 @@ module.exports = {
   PLUGINS: {
     MAKE: {
       bin: 'pear-make',
-      link: 'pear://khhsziry4be6crpn9nqyg5o5bsw4qfk9t4tkdswcr3b1bt5jw5sy',
-      minver: '2.1.1'
+      link: 'pear://m897mcrjujjk9hbcs18qf8yz993wkyhguttoxu8fre1qtd9dy3uo',
+      minver: '2.0.0'
     }
   },
   get LOCALDEV() {
