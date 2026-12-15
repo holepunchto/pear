@@ -834,8 +834,6 @@ module.exports = async (ipc, argv = cmdArgs) => {
   }
   if (relay) await ipc.relay({ publicKey: hypercoreid.decode(relay) })
 
-  let program = null
-
   if (shell?.flags?.menu) {
     if (!isTTY) {
       print('pear --menu requires an interactive terminal', false)
@@ -846,7 +844,7 @@ module.exports = async (ipc, argv = cmdArgs) => {
     const confirmed = await runMenu(cmd, {
       groups: menuGroups,
       onComplete: (result, { argv: menuArgv }) => {
-        program = cmd.parse(menuArgv)
+        argv = menuArgv
       }
     })
     if (!confirmed || !confirmed.run) {
@@ -864,39 +862,39 @@ module.exports = async (ipc, argv = cmdArgs) => {
       ipc.close()
       return null
     }
-
-    const probe = cmd.parse(argv, { run: false, silent: true, bails: false })
-
-    const json = argv.includes('--json')
-    const yes = argv.includes('-y') || argv.includes('--yes')
-
-    const plugins = [new Plugin('make', { cmd: make, ipc, argv, json, yes, ...PLUGINS.MAKE })]
-    const plugin = plugins.find((p) => p.matches(probe, help))
-
-    if (plugin !== undefined) {
-      try {
-        await plugin.prepare(probe)
-      } catch (err) {
-        if (json) {
-          console.log(
-            JSON.stringify({
-              cmd: argv[0],
-              tag: 'error',
-              data: { success: false, code: err.code, message: err.message }
-            })
-          )
-        } else {
-          print(err.message, false)
-        }
-
-        Bare.exitCode = 1
-        ipc.close()
-        return null
-      }
-    }
-
-    program = cmd.parse(argv)
   }
+
+  const probe = cmd.parse(argv, { run: false, silent: true, bails: false })
+
+  const json = argv.includes('--json')
+  const yes = argv.includes('-y') || argv.includes('--yes')
+
+  const plugins = [new Plugin('make', { cmd: make, ipc, argv, json, yes, ...PLUGINS.MAKE })]
+  const plugin = plugins.find((p) => p.matches(probe, help))
+
+  if (plugin !== undefined) {
+    try {
+      await plugin.prepare(probe)
+    } catch (err) {
+      if (json) {
+        console.log(
+          JSON.stringify({
+            cmd: argv[0],
+            tag: 'error',
+            data: { success: false, code: err.code, message: err.message }
+          })
+        )
+      } else {
+        print(err.message, false)
+      }
+
+      Bare.exitCode = 1
+      ipc.close()
+      return null
+    }
+  }
+
+  const program = cmd.parse(argv)
 
   if (program === null) {
     ipc.close()
