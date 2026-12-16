@@ -49,7 +49,10 @@ const output = outputter('provision', {
     )
   },
   staging: () => 'Staging to target...',
-  staged: ({ changes }) => (changes === 0 ? '(Empty)' : ''),
+  staged: ({ changes, byteLengthDiff }) => {
+    if (changes === 0) return '(Empty)'
+    byteDiff(byteLengthDiff)
+  },
   unsetting: ({ field }) => 'Dropping ' + field + ' field from target',
   setting: ({ field }) => 'Updating ' + field + ' field on target',
   final: ({ target }) => {

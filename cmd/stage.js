@@ -24,6 +24,7 @@ const output = outputter('stage', {
   addendum: ({ version, link, verlink }) => {
     return `${ansi.dim(ansi.bold('^'))}Latest: ${ansi.green(version)}\n\n${ansi.gray(ansi.dim(verlink))}\n[  ${ansi.green(link)}  ]\n`
   },
+  summary: ({ byteLengthDiff }) => byteDiff(byteLengthDiff),
   ['byte-diff']: byteDiff,
   final: (data) => data
 })
