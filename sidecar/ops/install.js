@@ -29,6 +29,9 @@ module.exports = class Install extends Opstream {
     })
     session.teardown(() => installer.close())
 
+    installer.on('notice', (data) => {
+      this.push({ tag: 'notice', data })
+    })
     installer.on('installing', (data) => {
       this.push({ tag: 'installing', data })
     })
