@@ -76,7 +76,10 @@ class Helper extends IPC.Client {
     const connect = opts.expectSidecar
       ? true
       : () => {
-          this.child = log ? spawn(runtime, args, { stdio: 'inherit' }) : daemon(runtime, args)
+          const childEnv = { ...env, PEAR_INSTALL_NO_PATH: '1' }
+          this.child = log
+            ? spawn(runtime, args, { env: childEnv, stdio: 'inherit' })
+            : daemon(runtime, args, { env: childEnv })
         }
     super({ lock, socketPath, connectTimeout, connect })
     this.log = log
@@ -120,6 +123,7 @@ class Helper extends IPC.Client {
     await topic.flushed()
 
     return {
+      drive,
       link: plink.serialize({ drive: { key: drive.key } }),
       content: plink.serialize({ drive: { key: drive.blobs.core.key } })
     }
