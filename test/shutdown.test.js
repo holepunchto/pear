@@ -7,6 +7,7 @@ const { spawn } = require('bare-subprocess')
 const { platform, arch, isWindows } = require('which-runtime')
 const LocalDrive = require('localdrive')
 const Corestore = require('corestore')
+const { isEnded } = require('streamx')
 
 const rig = new Helper.Rig({ dir: path.join(Helper.tmp, 'shutdown-pear') })
 
@@ -39,6 +40,27 @@ test('lock released after shutdown', async function ({ pass, plan, exception, co
   teardown(() => store.close())
   await store.ready()
   pass('platform corestore is free after platform shutdown')
+})
+
+test('closeClients ends seed streams without closing the caller', async (t) => {
+  const helper = new Helper(rig)
+  t.teardown(() => helper.shutdown())
+  await helper.ready()
+  const seeder = new Helper(rig)
+  t.teardown(() => seeder.close())
+  await seeder.ready()
+
+  const link = await Helper.touchLink(seeder)
+  const cmdArgs = ['seed', link]
+  const seeding = seeder.seed({ link, cmdArgs })
+  const { announced } = await Helper.pick(seeding, [{ tag: 'announced' }])
+  await announced
+
+  const closed = new Promise((resolve) => seeder.once('close', resolve))
+  t.alike(await helper.closeClients(), [{ cmdArgs }])
+  await closed
+  t.ok(isEnded(seeding), 'seed stream ended before disconnect')
+  t.ok((await helper.versions()).platform.version, 'caller is still connected')
 })
 
 let platformDirLs
