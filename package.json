@@ -84,7 +84,7 @@
     "@hyperswarm/testnet": "^3.1.4",
     "bare-build": "^1.0.4",
     "bare-env": "^3.0.0",
-    "bare-runtime": "^1.30.3",
+    "bare-runtime": "^1.40.2",
     "brittle": "^4.0.0",
     "framed-stream": "^1.0.1",
     "lunte": "^1.6.0",

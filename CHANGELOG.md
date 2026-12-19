@@ -1,5 +1,11 @@
 # Pear Runtime Changelog
 
+## v3.8.2
+
+### Improvements
+
+* Internal - deps bump - `bare-runtime` updated to 1.40.2
+
 ## v3.8.1
 
 ### Improvements
