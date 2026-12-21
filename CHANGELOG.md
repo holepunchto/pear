@@ -1,5 +1,24 @@
 # Pear Runtime Changelog
 
+## v3.9.0
+
+### Features
+
+* CLI - command plugin extension - commands can be implemented by an external, peer-installed CLI plugin; `pear make` is the first command moved onto this path - it now runs as the `pear-make` CLI (installed on first use, prompting unless `-y`/`--yes`, requires `pear-make` >= `2.0.0`) and its flags (`--host`, `--path`, `--name`, `--version`, `--json`, ...) are passed straight through instead of being defined by `pear` itself
+* CLI - `pear install` - apps can declare a `pear.disclaimer` field in `package.json`; install shows it as a notice and, in an interactive terminal, re-runs pinned to the reviewed revision once confirmed
+* CLI - `pear seed` - `--tail` flag - seed only the latest version instead of the full history; combined with a `pear://<key>/<path>` link or a verlink, seeds only that path or exactly that pinned version; cannot be combined with `--until-sync` or `--blind-peer`
+* CLI - `pear stage` / `pear provision` - staging output includes the byte length delta of the deduplicated blob diff
+
+### Improvements
+
+* Internal - `pear provision` mirrors with `dedup: true`, matching `pear stage`
+* Internal - deps bump
+
+### Fixes
+
+* CLI - `pear seed` - exits with status 1 and stops reporting stats when the swarm announcement is lost, instead of continuing to run as if still seeding
+* Internal - `pear provision` / `pear seed` - each operation now releases only the discovery session it opened, so closing one no longer drops the swarm announcement of another operation sharing the same key
+
 ## v3.8.0
 
 ### Improvements
