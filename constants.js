@@ -32,7 +32,7 @@ module.exports = {
   PLUGINS: {
     MAKE: {
       bin: 'pear-make',
-      link: 'pear://m897mcrjujjk9hbcs18qf8yz993wkyhguttoxu8fre1qtd9dy3uo',
+      link: 'pear://u3d888539k964t6omfzxdmf1a9c4jx4iiprm8jyt56x91izm78sy',
       minver: '2.0.0'
     }
   },
