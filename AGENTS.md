@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Repository for `pear` CLI and its sidecar. Runs on [Bare](https://github.com/holepunchto/bare), not Node.js, use npm `bare-*` modules.
+Repository for `pear` CLI and its sidecar. Runs on [Bare](https://github.com/holepunchto/bare), not Node.js, use npm `bare-*` modules. Exceptions: `scripts/make.js` and `scripts/build-hyperdb.js` run on Node.js.
 
 ## Commands
 
