@@ -16,7 +16,7 @@ Repository for `pear` CLI and its sidecar. Runs on [Bare](https://github.com/hol
 
 ## Adding a new command
 
-1. Method in [`pear-ipc`](https://github.com/holepunchto/pear-ipc) `methods.js`
+1. Method in [`pear-ipc`](https://github.com/holepunchto/pear-ipc) `methods.js`, then publish a release and update this repository's dependency and lockfile to that release
 2. Op implementation in `sidecar/ops/`, handler with the same name as the method in `sidecar/index.js`
 3. `cmd/<name>.js`, defined in `cmd/index.js`
 4. `test/<name>.test.js`, loaded in `test/all.mjs`
