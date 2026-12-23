@@ -15,6 +15,7 @@ const keys = (data, info) => {
 const info = (
   {
     name,
+    description,
     version,
     productName,
     upgrade,
@@ -42,6 +43,7 @@ const info = (
     : ''
 
   const productNameInfo = productName === undefined ? '' : `  Product Name:  ${productName}\n`
+  const descriptionInfo = description === undefined ? '' : `  Description:   ${description}\n`
 
   const upgradeInfo =
     upgrade === undefined
@@ -50,7 +52,7 @@ const info = (
 
   return `${clear}  Verlink:       ${verlink}
   App:           ${name}${version ? `@${version}` : ''}
-${productNameInfo}  Writable:      ${writable}
+${productNameInfo}${descriptionInfo}  Writable:      ${writable}
 
 ${targetsInfo}  Drive Key:     ${gray(keys.project)}
   Drive Fork:    ${fork}

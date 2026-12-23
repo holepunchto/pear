@@ -80,6 +80,7 @@ module.exports = class Info extends Opstream {
         const name = pkg?.pear?.name || pkg?.name
         const version = pkg?.version
         const productName = pkg?.productName
+        const description = pkg?.description
         const upgrade = pkg?.upgrade
         const writable = Boolean((await corestore.storage.getInfo(drive.discoveryKey)).auth.keyPair)
         const length = drive.core.length
@@ -110,6 +111,7 @@ module.exports = class Info extends Opstream {
             name,
             version,
             productName,
+            description,
             upgrade,
             writable,
             length,
