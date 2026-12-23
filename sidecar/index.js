@@ -40,6 +40,7 @@ const CHECKMARK = isWindows ? '^' : '✔'
 class Sidecar extends ReadyResource {
   static Updater = PearRuntimeUpdater
 
+  #rpcStreams = new WeakMap()
   spindownt = null
   spindownms = SPINDOWN_TIMEOUT
   decomissioned = false
@@ -75,10 +76,16 @@ class Sidecar extends ReadyResource {
     this.relayPublicKey = null
     this.ipc = new IPC.Server({
       handlers: this,
-      socketPath: SOCKET_PATH
+      socketPath: SOCKET_PATH,
+      onpipeline: (src, dst) => {
+        const streams = this.#rpcStreams.get(src.client)
+        streams.add(dst)
+        dst.once('close', () => streams.delete(dst))
+      }
     })
 
     this.ipc.on('client', (client) => {
+      this.#rpcStreams.set(client, new Set())
       client.once('close', () => {
         if (client.clock <= 0) {
           LOG.info(
@@ -259,10 +266,7 @@ class Sidecar extends ReadyResource {
   }
 
   #endRPCStreams(client) {
-    // TODO: instead of client._rpc collect src and dst streams in sidecar, do push(null) on src stream, listen for close on dst stream
-    const streams = client._rpc._handlers
-      .flatMap((m) => m?._streams)
-      .filter((m) => m?.destroyed === false)
+    const streams = [...this.#rpcStreams.get(client)]
     return Promise.all(
       streams.map(
         (stream) =>
