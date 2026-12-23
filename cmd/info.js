@@ -43,7 +43,7 @@ const info = (
     : ''
 
   const productNameInfo = productName === undefined ? '' : `  Product Name:  ${productName}\n`
-  const descriptionInfo = description === undefined ? '' : `  Description: ${description}\n`
+  const descriptionInfo = description === undefined ? '' : `  Description:   ${description}\n`
 
   const upgradeInfo =
     upgrade === undefined
