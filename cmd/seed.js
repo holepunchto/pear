@@ -45,6 +45,7 @@ module.exports = async function seed(cmd) {
     untilSync: untilSync || blindPeer
   })
   const ctrlTTY = terminalTableRenderer.ctrlTTY
+  if (ctrlTTY) Bare.once('exit', () => fs.writeSync(1, ansi.tabStatus()))
   const initial = ctrlTTY ? ansi.dim('loading...') : 'loading...'
   let blocksWidth = 0
   const transformLength = ({ synced, length, isSynced }) => {
@@ -275,6 +276,7 @@ module.exports = async function seed(cmd) {
         network
       })
       if (ctrlTTY) stats.set('uptime', uptime)
+      if (ctrlTTY && name) stdio.out.write(ansi.tabStatus(`seeding ${name}`))
 
       terminalTableRenderer.render()
     },
