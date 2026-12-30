@@ -283,7 +283,7 @@ module.exports = async function seed(cmd) {
       })
       if (ctrlTTY) {
         stats.set('uptime', uptime)
-        const tab = `${status || 'seeding'} pear://${driveKey.slice(0, 4)}… ${name}`
+        const tab = `${status || 'seeding'} ${name} [${driveKey.slice(0, 4)}…]`
         if (tab !== lastTab) stdio.out.write(ansi.tabStatus(tab, status ? '#d29922' : '#3fb950'))
         lastTab = tab
       }
