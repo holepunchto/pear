@@ -53,6 +53,7 @@ module.exports = async function seed(cmd) {
   }
   const initial = ctrlTTY ? ansi.dim('loading...') : 'loading...'
   let blocksWidth = 0
+  let lastTab = ''
   const transformLength = ({ synced, length, isSynced }) => {
     const percentage = isSynced ? 100 : length === 0 ? 0 : Math.floor((synced / length) * 100)
     const blocks = isSynced ? length : `${synced}/${length}`
@@ -257,10 +258,9 @@ module.exports = async function seed(cmd) {
       const driveBlocks = isDriveSynced ? driveLength : `${driveSynced}/${driveLength}`
       const blobsBlocks = isBlobsSynced ? blobsLength : `${blobsSynced}/${blobsLength}`
       blocksWidth = Math.max(String(driveBlocks).length, String(blobsBlocks).length) + 1
-      const app = `${name ?? ''}${semver ? `@${semver}` : ''}` || '-'
       stats.update({
         verlink: `pear://${driveFork}.${driveLength}.${driveKey}`,
-        app,
+        app: `${name ?? ''}${semver ? `@${semver}` : ''}` || '-',
         driveLength: {
           synced: driveSynced,
           length: driveLength,
@@ -283,9 +283,9 @@ module.exports = async function seed(cmd) {
       })
       if (ctrlTTY) {
         stats.set('uptime', uptime)
-        const color = status ? '#d29922' : '#3fb950'
-        const tab = `${status || 'seeding'} pear://${driveKey.slice(0, 4)}… ${app}`
-        stdio.out.write(ansi.tabStatus(tab, color))
+        const tab = `${status || 'seeding'} pear://${driveKey.slice(0, 4)}… ${name}`
+        if (tab !== lastTab) stdio.out.write(ansi.tabStatus(tab, status ? '#d29922' : '#3fb950'))
+        lastTab = tab
       }
 
       terminalTableRenderer.render()
