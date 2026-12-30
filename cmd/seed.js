@@ -2,6 +2,7 @@
 const context = require('../context')
 const hypercoreid = require('hypercore-id-encoding')
 const fs = require('bare-fs')
+const gracedown = require('pear-gracedown')
 
 const { ERR_INVALID_INPUT } = require('pear-errors')
 const {
@@ -45,8 +46,14 @@ module.exports = async function seed(cmd) {
     untilSync: untilSync || blindPeer
   })
   const ctrlTTY = terminalTableRenderer.ctrlTTY
+  if (ctrlTTY) {
+    const clearTabStatus = () => fs.writeSync(1, ansi.tabStatus())
+    Bare.once('exit', clearTabStatus)
+    gracedown(clearTabStatus)
+  }
   const initial = ctrlTTY ? ansi.dim('loading...') : 'loading...'
   let blocksWidth = 0
+  let lastTab = ''
   const transformLength = ({ synced, length, isSynced }) => {
     const percentage = isSynced ? 100 : length === 0 ? 0 : Math.floor((synced / length) * 100)
     const blocks = isSynced ? length : `${synced}/${length}`
@@ -274,7 +281,12 @@ module.exports = async function seed(cmd) {
         whoami: hypercoreid.normalize(whoami),
         network
       })
-      if (ctrlTTY) stats.set('uptime', uptime)
+      if (ctrlTTY) {
+        stats.set('uptime', uptime)
+        const tab = `${status || 'seeding'} ${name} [${driveKey.slice(0, 4)}…]`
+        if (tab !== lastTab) stdio.out.write(ansi.tabStatus(tab, status ? '#d29922' : '#3fb950'))
+        lastTab = tab
+      }
 
       terminalTableRenderer.render()
     },
